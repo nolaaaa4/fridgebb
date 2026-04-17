@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <title>🧊 双人冰箱 · 离线版</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #f0f5fa; padding: 16px 12px 30px; color: #1f3a4b; }
+    .app { max-width: 1000px; margin: 0 auto; }
+    h1 { font-size: 1.9rem; margin-bottom: 12px; display: flex; gap: 10px; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; background: white; padding: 14px 18px; border-radius: 36px; box-shadow: 0 4px 8px rgba(0,0,0,0.02); }
+    .btn { background: #e5eef6; border: none; padding: 10px 18px; border-radius: 40px; font-weight: 500; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; border: 1px solid #c9daea; color: #1f4e6f; }
+    .btn-primary { background: #1f4e6f; color: white; border: 1px solid #1f4e6f; }
+    .add-panel { background: white; border-radius: 28px; padding: 20px; margin-bottom: 22px; box-shadow: 0 6px 14px rgba(0,0,0,0.02); }
+    .form-line { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+    .field { flex: 1 1 160px; }
+    .field label { font-size: 0.7rem; font-weight: 600; color: #4f7391; display: block; margin-bottom: 4px; }
+    .field input, .field select { width: 100%; padding: 12px 14px; border: 1.5px solid #cbdbe9; border-radius: 24px; font-size: 1rem; background: white; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+    .section { background: rgba(255,255,255,0.7); backdrop-filter: blur(4px); border-radius: 28px; padding: 16px 14px; border: 1px solid #fff; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 2px dashed #b7cfdf; }
+    .items-list { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+    .item-card { background: white; border-radius: 22px; padding: 14px 16px; border: 1px solid #d9e5f0; }
+    .row { display: flex; align-items: center; justify-content: space-between; }
+    .item-name { font-weight: 700; font-size: 1.1rem; }
+    .badge { background: #dce7f2; padding: 3px 14px; border-radius: 30px; font-size: 0.75rem; font-weight: 600; color: #1f4e6f; }
+    .progress-wrap { flex: 1; height: 8px; background: #dde5ed; border-radius: 20px; margin-right: 12px; }
+    .progress-fill { height: 100%; background: #2e9c7e; border-radius: 20px; width: 0%; }
+    .qty-area { display: flex; align-items: center; margin-top: 8px; }
+    .qty-label { min-width: 68px; font-size: 0.85rem; font-weight: 600; }
+    .icon-btn { background: none; border: none; width: 44px; height: 44px; border-radius: 40px; font-size: 1.2rem; background: #ecf3fa; cursor: pointer; color: #2b5f7a; }
+    .empty-note { text-align: center; padding: 28px; color: #7b98b0; }
+    .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #1e364b; color: white; padding: 12px 24px; border-radius: 60px; opacity: 0; transition: 0.2s; pointer-events: none; }
+    .file-inp { display: none; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <h1><i class="fas fa-temperature-low" style="color:#2d7a9b;"></i> 冰箱管家 · 双人同步</h1>
+  
+  <div class="toolbar">
+    <button class="btn" id="exportBtn"><i class="fas fa-download"></i> 导出备份</button>
+    <button class="btn" id="importBtn"><i class="fas fa-upload"></i> 导入同步</button>
+    <input type="file" id="fileInput" accept=".json,application/json" class="file-inp" />
+    <button class="btn btn-primary" id="clearBtn"><i class="fas fa-trash-alt"></i> 清空</button>
+    <span style="margin-left: auto; font-size: 0.8rem; color: #4a7597;"><i class="far fa-save"></i> 自动保存</span>
+  </div>
+
+  <div class="add-panel">
+    <div class="form-line">
+      <div class="field"><label>名称</label><input id="nameInp" placeholder="例: 饺子" maxlength="30"></div>
+      <div class="field"><label>分类</label><input list="catList" id="catInp" placeholder="熟食/蔬菜/自定义"><datalist id="catList"><option>熟食</option><option>蔬菜</option><option>肉类</option><option>酱料</option><option>饮料</option><option>其他</option></datalist></div>
+      <div class="field"><label>位置</label><select id="locSel"><option value="fridge">❄️ 冷藏</option><option value="freezer">🧊 冷冻</option></select></div>
+      <button class="btn btn-primary" id="addBtn"><i class="fas fa-plus"></i> 添加</button>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="section"><div class="section-header"><h2><i class="fas fa-snowflake"></i> 冷藏室</h2><span id="fridgeCount">0</span></div><div id="fridgeList" class="items-list"><div class="empty-note">空空如也</div></div></div>
+    <div class="section"><div class="section-header"><h2><i class="far fa-snowflake"></i> 冷冻室</h2><span id="freezerCount">0</span></div><div id="freezerList" class="items-list"><div class="empty-note">冷冻待补充</div></div></div>
+  </div>
+  <div style="margin-top: 24px; text-align: center; color: #6183a0;"><i class="fas fa-exchange-alt"></i> 两人同步：A导出文件 → 发给B → B导入</div>
+</div>
+<div id="toast" class="toast">✔ 已保存</div>
+
+<script>
+  (function(){
+    const STORAGE = 'fridge_offline_v1';
+    const QMAP = {4:{label:'🟢 满',p:100},3:{label:'🟡 较多',p:75},2:{label:'🟠 一半',p:50},1:{label:'🔴 较少',p:25}};
+    let items = [];
+    // DOM
+    const fList=document.getElementById('fridgeList'), zList=document.getElementById('freezerList');
+    const fCnt=document.getElementById('fridgeCount'), zCnt=document.getElementById('freezerCount');
+    const nameInp=document.getElementById('nameInp'), catInp=document.getElementById('catInp'), locSel=document.getElementById('locSel');
+    const addBtn=document.getElementById('addBtn'), exportBtn=document.getElementById('exportBtn'), importBtn=document.getElementById('importBtn');
+    const fileInp=document.getElementById('fileInput'), clearBtn=document.getElementById('clearBtn'), toast=document.getElementById('toast');
+
+    function showToast(msg){ toast.textContent=msg; toast.style.opacity=1; setTimeout(()=>toast.style.opacity=0,1800); }
+    function save(){ localStorage.setItem(STORAGE, JSON.stringify(items)); render(); }
+    function load(){
+      const raw=localStorage.getItem(STORAGE);
+      if(raw){ try{ items=JSON.parse(raw); }catch(e){ items=[]; } }
+      else { items=[ {id:'s1',name:'酱牛肉',category:'熟食',location:'fridge',quantity:3}, {id:'s2',name:'菠菜',category:'蔬菜',location:'fridge',quantity:2}, {id:'s3',name:'冰淇淋',category:'其他',location:'freezer',quantity:4} ]; }
+      render();
+    }
+    function genId(){ return Date.now()+'-'+Math.random().toString(36).substr(2,6); }
+    function addItem(){
+      const name=nameInp.value.trim(); if(!name){ showToast('请输入名称'); return; }
+      let cat=catInp.value.trim(); if(!cat) cat='其他';
+      items.push({ id:genId(), name, category:cat, location:locSel.value, quantity:4 });
+      save(); nameInp.value=''; catInp.value=''; showToast(`已添加 ${name}`);
+    }
+    function consume(id){
+      const idx=items.findIndex(it=>it.id===id); if(idx===-1) return;
+      const it=items[idx]; const newQ=it.quantity-1;
+      if(newQ<=0){ items.splice(idx,1); showToast(`🗑️ ${it.name} 已清空`); }
+      else { items[idx].quantity=newQ; showToast(`${it.name} → ${QMAP[newQ]?.label||'较少'}`); }
+      save();
+    }
+    function remove(id){
+      const idx=items.findIndex(it=>it.id===id); if(idx===-1) return;
+      const name=items[idx].name; if(!confirm(`删除 “${name}”？`)) return;
+      items.splice(idx,1); save(); showToast(`已删除 ${name}`);
+    }
+    function render(){
+      const fridge=items.filter(i=>i.location==='fridge'), freezer=items.filter(i=>i.location==='freezer');
+      renderSection(fList, fridge); renderSection(zList, freezer);
+      fCnt.textContent=fridge.length; zCnt.textContent=freezer.length;
+    }
+    function renderSection(cont, arr){
+      if(arr.length===0){ cont.innerHTML=`<div class="empty-note">${cont.id==='fridgeList'?'❄️ 冷藏室空空的':'🧊 冷冻室空空的'}</div>`; return; }
+      let h='';
+      arr.forEach(it=>{
+        const q=it.quantity||4, inf=QMAP[q]||QMAP[4];
+        h+=`<div class="item-card"><div class="row"><div><span class="item-name">${escape(it.name)}</span> <span class="badge"><i class="far fa-tag"></i> ${escape(it.category)}</span></div>
+        <div><button class="icon-btn" data-consume="${it.id}"><i class="fas fa-minus"></i></button><button class="icon-btn" data-delete="${it.id}" style="color:#b55a5a;"><i class="far fa-trash-alt"></i></button></div></div>
+        <div class="qty-area"><div class="progress-wrap"><div class="progress-fill" style="width:${inf.p}%;"></div></div><span class="qty-label">${inf.label}</span></div></div>`;
+      });
+      cont.innerHTML=h;
+    }
+    function escape(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+    function exportData(){
+      const blob=new Blob([JSON.stringify(items,null,2)],{type:'application/json'});
+      const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`fridge_${new Date().toISOString().slice(0,10)}.json`; a.click();
+      showToast('📁 备份已导出');
+    }
+    function importData(file){
+      const r=new FileReader();
+      r.onload=e=>{
+        try{
+          const imported=JSON.parse(e.target.result);
+          if(Array.isArray(imported)){
+            items=imported.filter(it=>it.name&&it.location).map(it=>({...it, id:it.id||genId(), quantity:it.quantity||4, category:it.category||'其他'}));
+            save(); showToast(`✅ 导入成功，${items.length} 件物品`);
+          }else throw new Error();
+        }catch{ alert('文件格式错误'); }
+        fileInp.value='';
+      };
+      r.readAsText(file);
+    }
+    function clearAll(){ if(confirm('清空所有记录？')){ items=[]; save(); showToast('冰箱已清空'); } }
+
+    addBtn.addEventListener('click', addItem);
+    nameInp.addEventListener('keypress', e=>{ if(e.key==='Enter') addItem(); });
+    exportBtn.addEventListener('click', exportData);
+    importBtn.addEventListener('click', ()=>fileInp.click());
+    fileInp.addEventListener('change', e=>{ if(e.target.files[0]) importData(e.target.files[0]); });
+    clearBtn.addEventListener('click', clearAll);
+    document.addEventListener('click', e=>{
+      const btn=e.target.closest('button'); if(!btn) return;
+      if(btn.dataset.consume) consume(btn.dataset.consume);
+      if(btn.dataset.delete) remove(btn.dataset.delete);
+    });
+    load();
+  })();
+</script>
+</body>
+</html>
